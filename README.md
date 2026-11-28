@@ -105,7 +105,9 @@ y borra lo que creó, así que la base queda igual que antes.
 
 ## Usuarios de prueba
 
-(Se completan en la semana 3, cuando existan los roles administrador y recepcionista.)
+Usuarios de prueba (se crean con `python manage.py crear_roles --usuarios --clave <clave>`):
+- admin_prueba: rol administrador, Admin1234
+- recepcion_prueba: rol recepcionista, Admin1234
 
 ## Avance por semana
 
