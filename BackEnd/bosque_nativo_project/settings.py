@@ -25,10 +25,14 @@ INSTALLED_APPS = [
     "django.contrib.sessions",
     "django.contrib.messages",
     "django.contrib.staticfiles",
+    "rest_framework",
+    "rest_framework.authtoken",
+    "corsheaders",
     "reservas",
 ]
 
 MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
     "django.middleware.security.SecurityMiddleware",
     "django.contrib.sessions.middleware.SessionMiddleware",
     "django.middleware.common.CommonMiddleware",
@@ -91,3 +95,32 @@ USE_TZ = True
 
 STATIC_URL = "static/"
 DEFAULT_AUTO_FIELD = "django.db.models.BigAutoField"
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": [
+        "bosque_nativo_project.autenticacion.CookieTokenAuthentication",
+        "rest_framework.authentication.TokenAuthentication",
+    ],
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}
+
+# CORS: origenes de desarrollo de React/Vite
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+]
+# Permite que el navegador envie/reciba cookies en peticiones CORS
+# (el frontend debe usar fetch con credentials: 'include')
+CORS_ALLOW_CREDENTIALS = True
+# El chequeo CSRF valida el header Origin: estos frontends son de confianza
+CSRF_TRUSTED_ORIGINS = CORS_ALLOWED_ORIGINS
+
+# Cookie HttpOnly con el token (ver bosque_nativo_project/autenticacion.py)
+AUTH_COOKIE = {
+    "NAME": "auth_token",
+    "MAX_AGE": 60 * 60 * 8,   # 8 horas
+    "PATH": "/api/",
+    "SAMESITE": "Lax",        # no se envia desde otros sitios
+    "SECURE": not DEBUG,      # en produccion solo por HTTPS
+}
