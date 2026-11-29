@@ -39,3 +39,22 @@
 **Pregunta:** ¿Por qué el caso de uso no importa el modelo de Django?
 
 **Respuesta:** Por la regla de dependencia: la lógica de negocio no debe depender de detalles técnicos. El caso de uso recibe el puerto (la interfaz del repositorio) y no sabe si detrás hay Oracle, Django u otra cosa. Así se prueba sin base de datos y se puede cambiar la persistencia sin tocar la lógica.
+
+## Semana 3 · Entidad principal, reglas de negocio y seguridad
+
+### Carla Caro (login, CSRF y permisos por rol)
+**Pregunta:** ¿Por qué la cookie del token es HttpOnly y para qué sirve el CSRF?
+
+**Respuesta:** HttpOnly impide que JavaScript lea la cookie. Si alguien inyecta un script en la página, no puede robar el token, que es lo que pasaría si estuviera en localStorage. Como el navegador envía la cookie solo en cada petición, otro sitio podría hacer que el navegador del usuario mande una petición falsa. El CSRF lo evita: las peticiones que modifican datos (POST, PUT, DELETE) deben traer el header `X-CSRFToken`, que solo nuestro frontend conoce porque lo pide a `/api/auth/csrf/`. Sin él, la API responde 403. Para Postman se usa el header `Authorization: Token ...`, que no se envía solo y por eso no necesita CSRF.
+
+**Demostración de R2 fallando:** crear una reserva con más personas que la capacidad de la cabaña (`POST /api/reservas/` con `n_personas` mayor). Responde 409 con "La cabaña ... admite hasta 4 personas".
+
+### Bryan Vallejos (reservas y reglas)
+**Pregunta:** Demuestra tu regla R2 fallando y explica en qué capa vive.
+
+**Respuesta:** Se crea una reserva con más personas que la capacidad de la cabaña y responde 409. La regla vive en el caso de uso `CrearReservaUseCase`, que usa el método `admite()` de la entidad `Cabana` (dominio). El caso de uso la comprueba antes de guardar y lanza `CapacidadExcedidaError`, que la vista traduce a 409. No está en la vista ni en el modelo, así que se puede probar sin Django.
+
+### Bastián Saez (panel de administración y roles)
+**Pregunta:** ¿Por qué las reservas son de solo lectura en el panel de administración y por qué `detalle_servicio` no se registra aparte?
+
+**Respuesta:** Las reservas se crean por la API, que aplica R1, R2 y R3. Si se crearan desde el panel, se saltarían esas reglas. `detalle_servicio` tiene clave primaria compuesta (id_reserva, id_servicio), y el admin de Django 5.2 no soporta ese tipo de clave, así que sus líneas se muestran dentro de la reserva.

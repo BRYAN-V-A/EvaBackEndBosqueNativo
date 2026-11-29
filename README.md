@@ -5,12 +5,9 @@ Grupo G08 · Reservas de cabañas con servicios adicionales (tinaja, desayuno, l
 
 ## Integrantes y entidades a cargo
 
-| Integrante      | Entidades                             |
-|-----------------|---------------------------------------|
-| Carla Caro      | huespedes, cabanas                    |
-| Bryan Vallejos  | reservas, detalle_servicio            |
-| Bastián Saez    | servicios_extra, reporte de ocupación,| 
-|                 |panel de administración                |
+- **Carla Caro:** huespedes, cabanas, login y permisos por rol
+- **Bryan Vallejos:** reservas, detalle_servicio
+- **Bastián Saez:** servicios_extra, reporte de ocupación, panel de administración
 
 ## Requisitos
 
@@ -21,40 +18,99 @@ Grupo G08 · Reservas de cabañas con servicios adicionales (tinaja, desayuno, l
 - Postman
 - Node.js 20 o superior (solo para el frontend)
 
-## Instalación (backEnd)
+## Puesta en marcha desde cero
 
-1. Clonar el repositorio y abrir la carpeta en Visual Studio Code.
-2. Crear y activar el entorno virtual:
+Todos los comandos se ejecutan en PowerShell dentro de Visual Studio Code.
+
+### 1. Clonar y preparar el entorno
+
+1. Clonar el repositorio con GitHub Desktop y abrir la carpeta en Visual Studio Code.
+2. Crear y activar el entorno virtual (en la raíz del repositorio):
    ```
    python -m venv entorno
    .\entorno\Scripts\Activate.ps1
    ```
-3. Entrar a la carpeta del proyecto e instalar dependencias:
+   Si PowerShell bloquea el script: `Set-ExecutionPolicy -Scope CurrentUser RemoteSigned`.
+3. Instalar las dependencias (desde `BackEnd`):
    ```
    cd BackEnd
    pip install -r requirements.txt
    ```
-4. Crear las tablas en TU esquema de FreeSQL ejecutando como script, en este orden:
-   `sql/01_crear_tablas.sql` y `sql/02_datos_ejemplo.sql`.
-5. Copiar `.env.example` a `.env` y completarlo con los datos de TU esquema
-   (host, servicio, usuario y contraseña de FreeSQL, más una SECRET_KEY propia).
-   El archivo `.env` nunca se sube al repositorio.
-6. Probar la conexión a Oracle (desde `BackEnd`):
-   ```
-   python manage.py check
-   python manage.py shell -c "from django.db import connections; connections['negocio'].ensure_connection(); print('Conexion a Oracle OK')"
-   ```
-   Debe responder `Conexion a Oracle OK`.
 
-La conexión a Oracle usa el formato `host:puerto/servicio` dentro de `NAME`
+### 2. Crear las tablas en tu esquema de FreeSQL
+
+En freesql.com, abrir el editor SQL y ejecutar como script, en este orden, el contenido de:
+1. `BackEnd/sql/01_crear_tablas.sql`
+2. `BackEnd/sql/02_datos_ejemplo.sql`
+
+Para comprobar que se crearon: `SELECT table_name FROM user_tables;` debe mostrar
+`HUESPEDES`, `CABANAS`, `SERVICIOS_EXTRA`, `RESERVAS` y `DETALLE_SERVICIO`.
+
+### 3. Configurar el archivo `.env`
+
+1. Copiar la plantilla (desde `BackEnd`):
+   ```
+   Copy-Item .env.example .env
+   ```
+2. Generar una SECRET_KEY propia y copiar el resultado:
+   ```
+   python -c "from django.core.management.utils import get_random_secret_key; print(get_random_secret_key())"
+   ```
+3. Abrir `.env` y completarlo (la SECRET_KEY entre comillas simples, porque puede traer símbolos):
+   ```
+   SECRET_KEY='clave-generada'
+   DEBUG=True
+   ALLOWED_HOSTS=localhost,127.0.0.1
+   DB_HOST=db.freesql.com
+   DB_PORT=1521
+   DB_SERVICE=servicio-de-freesql
+   DB_USER=tu-usuario
+   DB_PASSWORD=tu-contraseña
+   ```
+   Los datos de conexión salen de tu cuenta de FreeSQL (menú de la base de datos).
+   El archivo `.env` nunca se sube al repositorio.
+
+### 4. Probar el proyecto y la conexión a Oracle
+
+```
+python manage.py check
+python manage.py shell -c "from django.db import connections; connections['negocio'].ensure_connection(); print('Conexion a Oracle OK')"
+```
+
+Debe responder `System check identified no issues` y `Conexion a Oracle OK`.
+
+La conexión usa el formato `host:puerto/servicio` dentro de `NAME`
 (ver `bosque_nativo_project/settings.py`); `HOST` y `PORT` quedan vacíos.
+
+### 5. Crear la base local, los roles y los usuarios de prueba
+
+```
+python manage.py migrate
+python manage.py crear_roles --usuarios --clave <una-clave-de-prueba>
+```
+
+- `migrate` crea `db.sqlite3` con las tablas de Django (usuarios, tokens, sesiones). No toca Oracle.
+- **Nunca ejecutar `migrate --database negocio`.**
+- `crear_roles` crea los grupos `administrador` y `recepcionista` y los usuarios `admin_prueba` y
+  `recepcion_prueba` (con la clave que se indique). Los usuarios quedan en el `db.sqlite3` de cada
+  computador, así que cada integrante debe ejecutar este paso.
+- Opcional, para entrar al panel como superusuario: `python manage.py createsuperuser`.
+
+### 6. Levantar el servidor
+
+```
+python manage.py runserver
+```
+
+- Panel de administración: http://localhost:8000/admin/
+- API: http://localhost:8000/api/
 
 ## Estructura del repositorio
 
 ```
 BackEnd/     proyecto Django (bosque_nativo_project), app reservas y carpeta sql/
 frontend/    React + Vite (semana 6)
-docs/        modelo ER, diccionario de datos, bitácora, colección de Postman, capturas
+docs/        modelo ER, diccionario de datos, bitácora, preguntas tipo, colección de Postman, capturas
 ```
 
 ## Arquitectura hexagonal (app `reservas`)
@@ -71,15 +127,16 @@ reservas/
     models/            modelos de Django (managed = False, tablas ya creadas en Oracle)
     repositories/      adaptadores: implementan los puertos con Django ORM
     di.py              contenedor simple que entrega cada repositorio
-  adaptadores/       serializers y vistas de la API (semana 5)
+  adaptadores/       API: serializers, vistas, rutas y permisos por rol
+  admin.py, roles.py panel de administración y roles
 ```
 
 **Regla de dependencia:** las dependencias apuntan hacia adentro.
 `infrastructure` conoce a `application` y `domain`; `application` solo conoce a `domain`;
 `domain` no importa nada de Django ni de las otras capas.
 
-Hay dos bases de datos: `default` (SQLite, tablas internas de Django: usuarios, tokens)
-y `negocio` (Oracle, tablas del negocio). Un router (`routers.py`) decide a cuál va cada modelo.
+Hay dos bases de datos: `default` (SQLite: usuarios, tokens, sesiones) y `negocio` (Oracle: tablas
+del negocio). Un router (`routers.py`) decide a cuál va cada modelo.
 
 ## Reglas de negocio
 
@@ -89,27 +146,89 @@ y `negocio` (Oracle, tablas del negocio). Un router (`routers.py`) decide a cuá
 
 Estados de la reserva: pendiente → confirmada → finalizada · pendiente o confirmada → cancelada.
 
-## Probar las capas (semana 2)
+## Seguridad y roles
 
-Cada integrante tiene su propio script de comprobación en la carpeta `BackEnd`.
-Se ejecutan desde `BackEnd`, con el entorno activado:
+El login deja el token en una cookie **HttpOnly** (JavaScript no puede leerla) y las peticiones
+que modifican datos exigen el header `X-CSRFToken` (protección CSRF). Sin sesión, la API responde 401.
+Para Postman se usa el header `Authorization: Token <token>`.
 
-| Integrante      | Entidades que prueba       | Comando                                                                              |
-|-----------------|----------------------------|--------------------------------------------------------------------------------------|
-| Carla Caro      | huespedes, cabanas         | `python manage.py shell -c "exec(open('probar_capas.py', encoding='utf-8').read())"` |
-| Bryan Vallejos | reservas, detalle_servicio | `python manage.py shell -c "exec(open('probar_capas_bryan.py', encoding='utf-8').read())"` |
-| Bastián Saez    | servicios_extra            | `python manage.py shell -c "exec(open('probar_capas_bastian.py', encoding='utf-8').read())"` |
+**Administrador** puede:
+- Ver huéspedes, cabañas, servicios y reservas
+- Registrar y editar huéspedes
+- Crear, confirmar y cancelar reservas (también las confirmadas)
+- Cambiar tarifas (valor_noche y precio de servicios)
+- Crear cabañas y servicios
+- Eliminar registros
 
-Cada script crea datos de prueba, comprueba duplicados, validaciones y reglas de su entidad,
-y borra lo que creó, así que la base queda igual que antes.
+**Recepcionista** puede:
+- Ver huéspedes, cabañas, servicios y reservas
+- Registrar y editar huéspedes
+- Crear y confirmar reservas
+- Cancelar una reserva pendiente
+
+**Recepcionista** no puede (responde 403):
+- Cancelar una reserva confirmada
+- Cambiar tarifas
+- Crear cabañas y servicios
+- Eliminar registros
+
+Códigos HTTP:
+- 200, 201, 204: éxito
+- 400: dato inválido o duplicado
+- 401: sin sesión
+- 403: sin permiso
+- 404: no existe
+- 409: regla de negocio (R1, R2, R3, estado inválido, borrado protegido)
+
+## Endpoints principales
+
+Sesión:
+- `GET /api/auth/csrf/`: obtiene el token CSRF
+- `POST /api/auth/login/`: inicia sesión (cookie HttpOnly)
+- `GET /api/auth/me/`: usuario y rol de la sesión
+- `POST /api/auth/logout/`: cierra sesión
+- `POST /api/token/`: token para Postman (`username` y `password`)
+
+Huéspedes, cabañas y servicios extra (`huespedes`, `cabanas`, `servicios`):
+- `GET /api/<recurso>/` y `POST /api/<recurso>/`: listar y crear
+- `GET /api/<recurso>/<id>/`, `PUT` y `DELETE`: detalle, actualizar y eliminar
+
+Reservas:
+- `GET /api/reservas/` y `POST /api/reservas/`: listar y crear con sus servicios
+- `GET /api/reservas/<id>/` y `DELETE`: detalle y eliminar (solo pendientes)
+- `PUT /api/reservas/<id>/estado/`: cambiar estado, por ejemplo `{"estado": "confirmada"}`
+
+## Pruebas de cada integrante
+
+Se ejecutan desde `BackEnd`, con el entorno activado. **Siempre con `manage.py shell`**
+(no con el botón Run de Visual Studio Code). Cada script crea datos de prueba y los borra al final.
+El comando es el mismo y solo cambia el nombre del archivo:
+
+```
+python manage.py shell -c "exec(open('ARCHIVO.py', encoding='utf-8').read())"
+```
+
+Semana 2:
+- Carla: `probar_capas.py`
+- Bryan: `probar_capas_bryan.py`
+- Bastián: `probar_capas_bastian.py`
+
+Semana 3:
+- Bryan (reservas, R1 a R3): `probar_casos_uso_bryan.py`
+- Carla (login y roles): `probar_seguridad_carla.py`
+
+El script de seguridad pide la clave de `admin_prueba` y `recepcion_prueba`.
 
 ## Usuarios de prueba
 
-Usuarios de prueba (se crean con `python manage.py crear_roles --usuarios --clave <clave>`):
-- admin_prueba: rol administrador, Admin1234
-- recepcion_prueba: rol recepcionista, Admin1234
+Se crean con `python manage.py crear_roles --usuarios --clave <clave>`:
+- `admin_prueba`: rol administrador
+- `recepcion_prueba`: rol recepcionista
+
+La clave la elige cada integrante al crearlos.
 
 ## Avance por semana
 
 - **Semana 1:** modelo ER, diccionario de datos, scripts SQL, repositorio, proyecto Django y conexión a Oracle.
-- **Semana 2:** capas hexagonales de las entidades maestras (huespedes, cabanas y servicios_extra) y modelos de reservas y detalle_servicio: dominio, puertos, excepciones, casos de uso CRUD, modelos y repositorios, contenedor de dependencias y un script de comprobación por integrante.
+- **Semana 2:** capas hexagonales (dominio, puertos, excepciones, casos de uso, modelos, repositorios y contenedor) de huespedes, cabanas y servicios_extra, y modelos de reservas y detalle_servicio.
+- **Semana 3:** casos de uso de reservas con R1, R2 y R3 y cambio de estados, panel de administración, roles (administrador y recepcionista), login y logout con cookie HttpOnly y CSRF, permisos por rol y API (serializers, vistas y rutas).
