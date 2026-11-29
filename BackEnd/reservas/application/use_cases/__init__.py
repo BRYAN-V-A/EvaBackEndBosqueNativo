@@ -25,3 +25,4 @@ from .reserva_use_cases import (
     ListarReservasUseCase, ObtenerReservaUseCase, CrearReservaUseCase,
     CambiarEstadoReservaUseCase, EliminarReservaUseCase,
 )
+from .detalle_servicio_use_cases import ListarDetallesReservaUseCase

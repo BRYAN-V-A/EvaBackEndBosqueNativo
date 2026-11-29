@@ -11,7 +11,7 @@ van solo las funciones de huespedes y cabanas.
 
 from .repositories import DjangoHuespedRepository, DjangoCabanaRepository, DjangoServicioExtraRepository
 from .repositories import DjangoReservaRepository
-
+from .repositories import DjangoDetalleServicioRepository
 
 def get_huesped_repository():
     return DjangoHuespedRepository()
@@ -24,3 +24,6 @@ def get_servicio_extra_repository():
 
 def get_reserva_repository():
     return DjangoReservaRepository()
+
+def get_detalle_servicio_repository():
+        return DjangoDetalleServicioRepository()

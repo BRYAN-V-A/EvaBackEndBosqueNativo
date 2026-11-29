@@ -14,3 +14,4 @@ from .huesped_repository import DjangoHuespedRepository
 from .cabana_repository import DjangoCabanaRepository
 from .servicio_extra_repository import DjangoServicioExtraRepository
 from .reserva_repository import DjangoReservaRepository
+from .detalle_servicio_repository import DjangoDetalleServicioRepository
