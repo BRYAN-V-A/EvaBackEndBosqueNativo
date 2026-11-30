@@ -68,3 +68,10 @@
 - **Problema que tuve y cómo lo resolví:** Al probar el login apareció `AttributeError: type object 'Token' has no attribute 'objects'`. Mi `settings.py` no tenía `rest_framework.authtoken` en `INSTALLED_APPS` (ni `rest_framework` ni `corsheaders`). Las agregué, puse `CorsMiddleware` en el middleware y ejecuté `python manage.py migrate` para crear la tabla de tokens. También intenté correr el script de prueba con el botón de Run de VS Code y dio `ImproperlyConfigured`: los scripts deben correrse con `python manage.py shell`, que carga la configuración de Django.
 - **Qué haré la semana siguiente:** Revisión del backEnd terminado (Nota 1): comprobar que el proyecto se instale desde cero siguiendo el README, subir mi captura de `user_tables`, dejar completa mi bitácora y preparar la defensa individual de mis entidades y de la seguridad.
 - **Uso de IA (qué pregunté y qué cambié):** Usé Claude para generar la autenticación con cookie, los permisos por rol, los serializers, las vistas y el script de prueba, siguiendo el manual. Qué cambié o revisé yo: corregí mi `settings.py`, ejecuté el script contra mi esquema de FreeSQL, probé en Postman que el recepcionista recibe 403, y puedo explicar por qué la cookie es HttpOnly y para qué sirve el CSRF.
+
+### Bryan Vallejos – Semana 3
+- **Qué hice:** Complete los casos de uso de reserva y de detalle servicio junto lo que me falto de la semana 1 que fue subir la imagen y completar el anexo
+- **En qué archivos:** reservas\application\use_cases, reservas\domain\repositories, infrastructure\repositories.
+- **Problema que tuve y cómo lo resolví:** No tuve problemas por mi parte.
+- **Qué haré la semana siguiente:** Aun me falta por revisar cuales son los siguientes paso y ya con eso prepararme con mi parte que se tiene que dividir.
+- **Uso de IA (qué pregunté y qué cambié):** No pregunte ni cambie nada sigo usando claude como guia.
