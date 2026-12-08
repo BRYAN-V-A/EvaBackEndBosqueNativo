@@ -10,7 +10,11 @@ from reservas.domain.entities import Reserva
 class ReservaRepository(ABC):
 
     @abstractmethod
-    def listar(self) -> List[Reserva]:
+    def listar(self, estado: Optional[str] = None, cabana_id: Optional[int] = None,
+               huesped_id: Optional[int] = None, desde: Optional[date] = None,
+               hasta: Optional[date] = None) -> List[Reserva]:
+        """Todos los filtros son opcionales y se combinan (AND).
+        desde/hasta: reservas cuya estadia toca ese rango de fechas."""
         ...
 
     @abstractmethod

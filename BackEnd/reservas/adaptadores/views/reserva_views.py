@@ -13,7 +13,9 @@ from reservas.application.use_cases import (
 from reservas.adaptadores.permisos import es_administrador
 from reservas.adaptadores.serializers import (
     ReservaSerializer, CrearReservaSerializer, CambiarEstadoReservaSerializer,
+    FiltroReservaSerializer,
 )
+from reservas.adaptadores.paginacion import paginar
 from .base import BaseAPIView
 
 
@@ -21,10 +23,11 @@ class ReservaListCreateView(BaseAPIView):
     modelo_permiso = "reservamodel"
 
     def get(self, request):
-        """GET /api/reservas/ -> lista las reservas con sus servicios"""
-        reservas = ListarReservasUseCase(get_reserva_repository()).ejecutar()
-        # Se pasan las entidades directo (no asdict): asi el serializer lee la propiedad subtotal
-        return Response(ReservaSerializer(reservas, many=True).data)
+        """GET /api/reservas/?estado=&cabana_id=&huesped_id=&desde=&hasta=&pagina=&tamano="""
+        filtros = FiltroReservaSerializer(data=request.query_params)
+        filtros.is_valid(raise_exception=True)
+        reservas = ListarReservasUseCase(get_reserva_repository()).ejecutar(**filtros.validated_data)
+        return paginar(request, reservas, ReservaSerializer)
 
     def post(self, request):
         """POST /api/reservas/ -> crea una reserva (aplica R1, R2 y R3).
@@ -56,7 +59,8 @@ class ReservaEstadoView(BaseAPIView):
     modelo_permiso = "reservamodel"
 
     def put(self, request, reserva_id):
-        """PUT /api/reservas/<id>/estado/  Body: {"estado": "confirmada"}"""
+        """PUT o PATCH /api/reservas/<id>/estado/  Body: {"estado": "confirmada"}
+        (una sola cosa se cambia, asi que PUT y PATCH hacen lo mismo)"""
         serializer = CambiarEstadoReservaSerializer(data=request.data)
         serializer.is_valid(raise_exception=True)
         nuevo_estado = serializer.validated_data["estado"]
@@ -70,3 +74,5 @@ class ReservaEstadoView(BaseAPIView):
 
         reserva = CambiarEstadoReservaUseCase(repo).ejecutar(reserva_id, nuevo_estado)
         return Response(ReservaSerializer(reserva).data)
+
+    patch = put

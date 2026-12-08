@@ -1,9 +1,4 @@
-"""Casos de uso de Reserva.
-Aca viven las reglas que NECESITAN datos de otras tablas:
-  R1  sin cruce de fechas      -> reserva_repo.hay_cruce()
-  R2  capacidad de la cabana   -> Cabana.admite()
-  R3  total y minimo 2 noches  -> Reserva.cumple_estadia_minima() / calcular_total()
-El caso de uso solo conoce los PUERTOS."""
+"""Casos de uso de Reserva"""
 
 from datetime import date
 from typing import List
@@ -19,6 +14,7 @@ from reservas.application.exceptions import (
 
 
 def _a_fecha(valor, campo: str) -> date:
+    """Acepta un date o un texto 'AAAA-MM-DD' (asi llegara desde la API)."""
     if isinstance(valor, date):
         return valor
     try:
@@ -31,8 +27,10 @@ class ListarReservasUseCase:
     def __init__(self, repo: ReservaRepository):
         self.repo = repo
 
-    def ejecutar(self) -> List[Reserva]:
-        return self.repo.listar()
+    def ejecutar(self, estado=None, cabana_id=None, huesped_id=None,
+                 desde=None, hasta=None) -> List[Reserva]:
+        return self.repo.listar(estado=estado, cabana_id=cabana_id, huesped_id=huesped_id,
+                                desde=desde, hasta=hasta)
 
 
 class ObtenerReservaUseCase:
@@ -47,6 +45,8 @@ class ObtenerReservaUseCase:
 
 
 class CrearReservaUseCase:
+    """datos = {huesped_id, cabana_id, fecha_llegada, fecha_salida, n_personas,
+                servicios: [{servicio_id, cantidad}, ...]}  (servicios es opcional)"""
 
     def __init__(self, reserva_repo: ReservaRepository, huesped_repo: HuespedRepository,
                  cabana_repo: CabanaRepository, servicio_repo: ServicioExtraRepository):
@@ -63,6 +63,7 @@ class CrearReservaUseCase:
         if salida <= llegada:
             raise ReservaInvalidaError("La fecha de salida debe ser posterior a la de llegada")
 
+        # El huesped y la cabana tienen que existir
         if self.huesped_repo.obtener_por_id(datos["huesped_id"]) is None:
             raise HuespedNoEncontradoError(f"No existe un huesped con id {datos['huesped_id']}")
         cabana = self.cabana_repo.obtener_por_id(datos["cabana_id"])
@@ -71,6 +72,8 @@ class CrearReservaUseCase:
         if not cabana.activa:
             raise ReservaInvalidaError("La cabaña está inactiva y no se puede reservar")
 
+        # Servicios extra: se guarda el precio de HOY (precio_unitario), asi el
+        # total de la reserva no cambia si despues sube el precio del servicio.
         detalles, vistos = [], set()
         for item in datos.get("servicios", []):
             servicio_id, cantidad = item["servicio_id"], int(item["cantidad"])
@@ -92,27 +95,31 @@ class CrearReservaUseCase:
             n_personas=n_personas, detalles=detalles,
         )
 
+        # R3 (minimo de noches)
         if not reserva.cumple_estadia_minima():
             raise EstadiaMinimaError(
                 f"La estadía mínima es de 2 noches (se pidieron {reserva.noches()})"
             )
-        
+        # R2 (capacidad)
         if not cabana.admite(n_personas):
             raise CapacidadExcedidaError(
                 f"La cabaña {cabana.codigo} admite hasta {cabana.capacidad} personas "
                 f"(se pidieron {n_personas})"
             )
-        
+        # R1 (cruce de fechas)
         if self.reserva_repo.hay_cruce(cabana.id, llegada, salida):
             raise FechasCruzadasError(
                 f"La cabaña {cabana.codigo} ya está reservada entre {llegada} y {salida}"
             )
 
+        # R3 (total) y guardado: reserva + detalles en una sola transaccion
         reserva.total = reserva.calcular_total(cabana.valor_noche)
         return self.reserva_repo.registrar(reserva)
 
 
 class CambiarEstadoReservaUseCase:
+    """pendiente -> confirmada -> finalizada · pendiente o confirmada -> cancelada.
+    Que ROL puede hacer cada cambio se controla en la capa de la API, no aca."""
 
     def __init__(self, repo: ReservaRepository):
         self.repo = repo
@@ -129,6 +136,7 @@ class CambiarEstadoReservaUseCase:
 
 
 class EliminarReservaUseCase:
+    """Solo se elimina una reserva en su estado inicial (pendiente)."""
 
     def __init__(self, repo: ReservaRepository):
         self.repo = repo

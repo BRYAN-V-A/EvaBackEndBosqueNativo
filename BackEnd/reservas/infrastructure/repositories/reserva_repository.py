@@ -18,6 +18,8 @@ def _to_entity(m: ReservaModel) -> Reserva:
         id=m.id, huesped_id=m.huesped_id, cabana_id=m.cabana_id,
         fecha_llegada=m.fecha_llegada, fecha_salida=m.fecha_salida,
         n_personas=m.n_personas, total=m.total, estado=m.estado, detalles=detalles,
+        huesped_nombre=m.huesped.nombre, huesped_documento=m.huesped.documento,
+        cabana_codigo=m.cabana.codigo, cabana_nombre=m.cabana.nombre,
     )
 
 
@@ -25,19 +27,34 @@ def _atomic():
     return transaction.atomic(using=router.db_for_write(ReservaModel))
 
 
+def _consulta_base():
+    return ReservaModel.objects.select_related("huesped", "cabana").prefetch_related("detalles")
+
+
 class DjangoReservaRepository(ReservaRepository):
 
-    def listar(self) -> List[Reserva]:
-        reservas = ReservaModel.objects.prefetch_related("detalles").order_by("-id")
-        return [_to_entity(m) for m in reservas]
+    def listar(self, estado: Optional[str] = None, cabana_id: Optional[int] = None,
+               huesped_id: Optional[int] = None, desde: Optional[date] = None,
+               hasta: Optional[date] = None) -> List[Reserva]:
+        consulta = _consulta_base()
+        if estado:
+            consulta = consulta.filter(estado=estado)
+        if cabana_id is not None:
+            consulta = consulta.filter(cabana_id=cabana_id)
+        if huesped_id is not None:
+            consulta = consulta.filter(huesped_id=huesped_id)
+        if desde is not None:
+            consulta = consulta.filter(fecha_salida__gt=desde)
+        if hasta is not None:
+            consulta = consulta.filter(fecha_llegada__lt=hasta)
+        return [_to_entity(m) for m in consulta.order_by("-id")]
 
     def obtener_por_id(self, reserva_id: int) -> Optional[Reserva]:
-        m = ReservaModel.objects.prefetch_related("detalles").filter(id=reserva_id).first()
+        m = _consulta_base().filter(id=reserva_id).first()
         return _to_entity(m) if m else None
 
     def hay_cruce(self, cabana_id: int, llegada: date, salida: date,
                   excluir_id: Optional[int] = None) -> bool:
-
         return (
             ReservaModel.objects
             .filter(cabana_id=cabana_id, fecha_llegada__lt=salida, fecha_salida__gt=llegada)

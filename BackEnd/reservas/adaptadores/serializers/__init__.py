@@ -10,3 +10,7 @@ from .servicio_extra_serializer import ServicioExtraSerializer
 from .reserva_serializer import (
     ReservaSerializer, CrearReservaSerializer, CambiarEstadoReservaSerializer,
 )
+from .reserva_serializer import (
+    ReservaSerializer, CrearReservaSerializer, CambiarEstadoReservaSerializer,
+    FiltroReservaSerializer,
+)
