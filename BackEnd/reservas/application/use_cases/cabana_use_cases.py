@@ -1,7 +1,7 @@
 """Casos de uso de Cabana."""
 
 from decimal import Decimal
-from typing import List
+from typing import List, Optional
 from reservas.domain.entities import Cabana
 from reservas.domain.repositories import CabanaRepository
 from reservas.application.exceptions import (
@@ -23,8 +23,9 @@ class ListarCabanasUseCase:
     def __init__(self, repo: CabanaRepository):
         self.repo = repo
 
-    def ejecutar(self) -> List[Cabana]:
-        return self.repo.listar()
+    def ejecutar(self, buscar: Optional[str] = None, activa: Optional[bool] = None,
+                 capacidad_min: Optional[int] = None) -> List[Cabana]:
+        return self.repo.listar(buscar=buscar, activa=activa, capacidad_min=capacidad_min)
 
 
 class ObtenerCabanaUseCase:

@@ -8,7 +8,9 @@ from reservas.domain.entities import Cabana
 class CabanaRepository(ABC):
 
     @abstractmethod
-    def listar(self) -> List[Cabana]:
+    def listar(self, buscar: Optional[str] = None, activa: Optional[bool] = None,
+               capacidad_min: Optional[int] = None) -> List[Cabana]:
+        """buscar: texto dentro del codigo o nombre. activa y capacidad_min: filtros."""
         ...
 
     @abstractmethod

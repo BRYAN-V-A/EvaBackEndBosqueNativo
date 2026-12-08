@@ -9,7 +9,8 @@ from reservas.domain.entities import Huesped
 class HuespedRepository(ABC):
 
     @abstractmethod
-    def listar(self) -> List[Huesped]:
+    def listar(self, buscar: Optional[str] = None, pais: Optional[str] = None) -> List[Huesped]:
+        """buscar: texto dentro del documento, nombre o email. pais: filtro exacto."""
         ...
 
     @abstractmethod

@@ -1,7 +1,7 @@
 """Casos de uso de Huesped. Aca ni siquiera se conoce COMO se guardan los
 datos, solo el contrato (HuespedRepository)."""
 
-from typing import List
+from typing import List, Optional
 from reservas.domain.entities import Huesped
 from reservas.domain.repositories import HuespedRepository
 from reservas.application.exceptions import (
@@ -19,8 +19,8 @@ class ListarHuespedesUseCase:
     def __init__(self, repo: HuespedRepository):
         self.repo = repo
 
-    def ejecutar(self) -> List[Huesped]:
-        return self.repo.listar()
+    def ejecutar(self, buscar: Optional[str] = None, pais: Optional[str] = None) -> List[Huesped]:
+        return self.repo.listar(buscar=buscar, pais=pais)
 
 
 class ObtenerHuespedUseCase:

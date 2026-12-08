@@ -103,6 +103,7 @@ REST_FRAMEWORK = {
     "DEFAULT_PERMISSION_CLASSES": [
         "rest_framework.permissions.IsAuthenticated",
     ],
+    "EXCEPTION_HANDLER": "bosque_nativo_project.errores.manejador_excepciones",
 }
 
 # CORS: origenes de desarrollo de React/Vite

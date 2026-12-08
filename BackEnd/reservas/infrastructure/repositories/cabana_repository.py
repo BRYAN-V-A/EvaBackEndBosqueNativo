@@ -1,4 +1,5 @@
 from typing import List, Optional
+from django.db.models import Q
 from reservas.domain.entities import Cabana
 from reservas.domain.repositories import CabanaRepository
 from reservas.infrastructure.models import CabanaModel
@@ -15,8 +16,16 @@ def _to_entity(m: CabanaModel) -> Cabana:
 
 class DjangoCabanaRepository(CabanaRepository):
 
-    def listar(self) -> List[Cabana]:
-        return [_to_entity(m) for m in CabanaModel.objects.order_by("codigo")]
+    def listar(self, buscar: Optional[str] = None, activa: Optional[bool] = None,
+               capacidad_min: Optional[int] = None) -> List[Cabana]:
+        consulta = CabanaModel.objects.all()
+        if buscar:
+            consulta = consulta.filter(Q(codigo__icontains=buscar) | Q(nombre__icontains=buscar))
+        if activa is not None:
+            consulta = consulta.filter(activa=activa)
+        if capacidad_min is not None:
+            consulta = consulta.filter(capacidad__gte=capacidad_min)
+        return [_to_entity(m) for m in consulta.order_by("codigo")]
 
     def obtener_por_id(self, cabana_id: int) -> Optional[Cabana]:
         m = CabanaModel.objects.filter(id=cabana_id).first()
