@@ -75,3 +75,23 @@
 - **Problema que tuve y cómo lo resolví:** No tuve problemas por mi parte.
 - **Qué haré la semana siguiente:** Aun me falta por revisar cuales son los siguientes paso y ya con eso prepararme con mi parte que se tiene que dividir.
 - **Uso de IA (qué pregunté y qué cambié):** No pregunte ni cambie nada sigo usando claude como guia.
+
+### Semana 5 · API RESTful completa
+### Carla Caro
+- **Qué hice:**
+Completé la API REST de huespedes y cabanas con serializers separados de entrada, salida y filtros.
+Agregué PUT (reemplazo completo, exige todos los campos) y PATCH (cambia solo lo enviado).
+Agregué paginación con pagina y tamano (10 por defecto, máximo 100) y filtros: huéspedes por buscar y pais; cabañas por buscar, activa y capacidad_min.
+Agregué validación del RUT chileno (dígito verificador, se guarda normalizado como 12345678-5) y del pasaporte (5 a 20 letras o números).
+Creé un manejador de errores único (errores.py): todos los errores salen como {"detail": ...}, y los de validación agregan campos con el problema de cada campo. Los duplicados responden 409, no 400.
+Cambié la ruta /api/servicios/ por /api/servicios-extra/.
+Reemplacé mi script de prueba por probar_api_carla.py.
+Preparé mi computador nuevo: cloné el repositorio, creé el entorno, el .env y la base local con migrate y crear_roles.
+- **En qué archivos:** bosque_nativo_project/errores.py y settings.py (se agregó EXCEPTION_HANDLER); reservas/adaptadores/paginacion.py, serializers/documentos.py, huesped_serializer.py, cabana_serializer.py, serializers/__init__.py, views/base.py, huesped_views.py, cabana_views.py y urls.py; casos de uso y repositorios (puerto e implementación) de huespedes y cabanas; BackEnd/probar_api_carla.py.
+- **Problema que tuve y cómo lo resolví:**
+Windows bloqueó pip.exe en el computador nuevo; lo resolví instalando con python -m pip install -r requirements.txt.
+Django dio KeyError: 'SECRET_KEY': el .env no estaba en BackEnd; lo dejé junto a manage.py.
+Al aplicar los archivos nuevos borré carpetas por error y GitHub Desktop mostró 68 cambios. No hice commit: descarté los cambios y copié de nuevo los archivos sin borrar nada.
+El script de prueba falló al iniciar sesión porque escribí mal la clave; ejecuté otra vez crear_roles y la escribí bien. Después pasaron todas las comprobaciones contra Oracle.
+Qué haré la semana siguiente: Empezar el frontend con React + Vite: pantalla de login y la mantención de huéspedes y cabañas consumiendo esta API.
+- **Uso de IA (qué pregunté y qué cambié):** Usé Claude para generar el código de esta semana (serializers, vistas, manejador de errores, paginación, validación de RUT) y el script de prueba. Le pregunté también cómo configurar en un computador nuevo y cómo deshacer el error del reemplazo de archivos. Lo que revisé y comprobé yo: ejecuté probar_api_carla.py contra mi Oracle y pasó completo, probé que check no diera errores y revisé los cambios en GitHub Desktop antes de subir.actualice el readme y la bitacora, a demas gestione el archivo excel personal del equipo para ir marcando lo terminado en tiempo real.
