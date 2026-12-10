@@ -69,7 +69,7 @@
 - **Qué haré la semana siguiente:** Revisión del backEnd terminado (Nota 1): comprobar que el proyecto se instale desde cero siguiendo el README, subir mi captura de `user_tables`, dejar completa mi bitácora y preparar la defensa individual de mis entidades y de la seguridad.
 - **Uso de IA (qué pregunté y qué cambié):** Usé Claude para generar la autenticación con cookie, los permisos por rol, los serializers, las vistas y el script de prueba, siguiendo el manual. Qué cambié o revisé yo: corregí mi `settings.py`, ejecuté el script contra mi esquema de FreeSQL, probé en Postman que el recepcionista recibe 403, y puedo explicar por qué la cookie es HttpOnly y para qué sirve el CSRF.
 
-### Bryan Vallejos – Semana 3
+### Bryan Vallejos
 - **Qué hice:** Complete los casos de uso de reserva y de detalle servicio junto lo que me falto de la semana 1 que fue subir la imagen y completar el anexo
 - **En qué archivos:** reservas\application\use_cases, reservas\domain\repositories, infrastructure\repositories.
 - **Problema que tuve y cómo lo resolví:** No tuve problemas por mi parte.
@@ -95,3 +95,9 @@ Al aplicar los archivos nuevos borré carpetas por error y GitHub Desktop mostr�
 El script de prueba falló al iniciar sesión porque escribí mal la clave; ejecuté otra vez crear_roles y la escribí bien. Después pasaron todas las comprobaciones contra Oracle.
 Qué haré la semana siguiente: Empezar el frontend con React + Vite: pantalla de login y la mantención de huéspedes y cabañas consumiendo esta API.
 - **Uso de IA (qué pregunté y qué cambié):** Usé Claude para generar el código de esta semana (serializers, vistas, manejador de errores, paginación, validación de RUT) y el script de prueba. Le pregunté también cómo configurar en un computador nuevo y cómo deshacer el error del reemplazo de archivos. Lo que revisé y comprobé yo: ejecuté probar_api_carla.py contra mi Oracle y pasó completo, probé que check no diera errores y revisé los cambios en GitHub Desktop antes de subir.actualice el readme y la bitacora, a demas gestione el archivo excel personal del equipo para ir marcando lo terminado en tiempo real.
+
+### Bryan Vallejos
+- **Qué hice:**Completé la parte de reservas de la API. Agregué filtros al listado (estado, cabaña, huésped y rango de fechas) y el método noches_dentro_de() para el reporte de Bastián. Hice los serializers de reserva (salida anidada con huésped, cabaña y detalles; entrada para crear; cambio de estado; filtros) y las vistas de /api/reservas/ (listar con paginación, crear, obtener, eliminar y cambiar estado, donde el recepcionista no puede cancelar una reserva confirmada).
+- **En qué archivos:**reserva.py (en domain/entities), reserva_repository.py (en domain/repositories e infrastructure/repositories), reserva_use_cases.py, reserva_serializer.py, serializers/__init__.py y reserva_views.py.
+- **Problema que tuve y cómo lo resolví:**No tuve problemas por mi parte.
+- **Uso de IA (qué pregunté y qué cambié):**Seguí usando Claude como guía y para revisar que las capas de reservas estuvieran completas; no cambié nada extra.
